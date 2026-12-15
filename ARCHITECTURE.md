@@ -46,3 +46,53 @@ Cloud: consumo de banco, computação e armazenamento conforme plano e volume; n
 
 ## Execução autônoma
 Concluir por ordem: 1 fundação; 2 clientes e histórico; 3 pesquisa/IA; 4 vendas/comissões; 5 serviços/custos; 6 financeiro/indicadores; 7 documentos/agenda; 8 estoque/fornecedores; 9 validação geral. Cada fase tem documentação, testes de regras, teste de fluxo real e correção antes da próxima. Bloqueios externos são registrados; executar trabalho independente sem inventar dados ou resultados. O fluxo empresarial e o isolamento foram exercitados com uma conta e empresa temporárias, não com a conta do administrador real. A confirmação administrativa, os provedores/e-mails e a recuperação de dados continuam pendentes antes da conclusão da fase 1.
+
+## Arquitetura observada no repositório (14/12/2026)
+
+### Componentes implementados
+
+- Interface React 19/TypeScript, rotas por arquivo em TanStack Start/Router e estado/consultas com TanStack Query. Tailwind 4 e componentes Radix/shadcn-like sustentam a interface.
+- SSR via TanStack Start/Nitro com configuração Lovable; o projeto contém wrappers de erro e middleware CSRF para server functions.
+- Autenticação Supabase no navegador, incluindo armazenamento compatível com preview Lovable. O middleware de server function exige token Bearer e valida claims do Supabase. Operações funcionais usam server functions autenticadas.
+- Domínio implementado concentrado em src/features/foundation: consulta da empresa/configuração/auditoria e atualização de percentuais de comissão. A função consulta papel admin e a política RLS também restringe o update.
+- Rotas protegidas usam guarda no cliente com SSR desabilitado; segurança de dados depende corretamente das server functions e do RLS, não dessa guarda de navegação.
+
+### Banco observado
+
+As migrations SQL definem cinco tabelas: companies, user_roles, company_settings, audit_logs e admin_bootstrap. As políticas RLS estão habilitadas nas cinco. Há isolamento inicial por company_id, vínculo usuário/empresa e papel admin/member. Um trigger cria o vínculo admin somente para o e-mail configurado quando email_confirmed_at está preenchido e a reserva ainda não foi reivindicada. Um trigger de configurações registra auditoria.
+
+Não há tabelas de clientes, atividades, oportunidades, propostas, vendas, itens, comissões de vendas, ordens de serviço, custos, notas, pagamentos, documentos, metas, tarefas, fornecedores ou estoque. A coluna company_id não é ainda um padrão validado em um conjunto de entidades de negócio. A aplicação seleciona o primeiro vínculo ordenado do usuário; não existe seletor/gestão de múltiplas empresas na interface.
+
+O repositório tem supabase/config.toml e URL/identificador/chaves publicáveis no .env. Isso prova configuração versionada, não conectividade atual nem aplicação das migrations no serviço remoto. Não foi encontrada configuração de Storage/bucket, função Edge, integração de IA ou API externa de prospecção. drizzle/schema.ts está vazio e drizzle.config.ts aponta para a URL privada de migração Lovable; migrations estão em SQL, e AGENTS.md atribui mudanças de banco ao Lovable. Preservar esse fluxo e não editar migrations diretamente.
+
+### Segurança: leitura estática e lacunas
+
+- As políticas SQL aparentam restringir companies e company_settings à empresa vinculada; user_roles só é lida pelo titular. Atualização de taxas exige papel admin em policy RLS e em lógica de servidor.
+- Tabelas não oferecem concessão authenticated para inserir/editar papéis ou bootstrap. O trigger de bootstrap usa SECURITY DEFINER com search_path definido e execução revogada de papéis públicos.
+- A migration pública contém um identificador de e-mail de administrador em texto. Considerar exposição de dado pessoal no histórico público. Não colocar o valor em relatórios adicionais; a correção deve respeitar o histórico/sincronização Lovable.
+- .env está versionado e .gitignore não exclui esse arquivo. O snapshot tem apenas dados publicáveis de Supabase, sem service-role nem chaves privadas visíveis. Migrar para .env.example sem valores específicos e segredos em Secrets/env; verificar todo o histórico antes de afirmar ausência histórica de segredo.
+- O cliente server-only usa SUPABASE_SERVICE_ROLE_KEY e explicitamente ignora RLS. Não foi achado uso dele nas operações atuais. Manter fora do bundle do navegador e limitar qualquer operação administrativa futura.
+- A proteção do aplicativo é baseada em teste local de regra e revisão de SQL. Os oito testes presentes não conectam ao Supabase, não exercitam RLS e não cobrem concorrência, sessão expirada, revogação ou referência cruzada de entidades.
+- Não foi possível ler o estado real do projeto Supabase, configuração de provedores, secrets do ambiente, aplicação das migrations, políticas efetivas, Storage, backups ou logs a partir do acesso ao GitHub. A Central de Qualidade não comprova esses controles: vários estados exibidos são constantes ou descrições de implantação.
+
+### Qualidade e escala
+
+A separação inicial entre shell, feature, regras puras e server functions é uma base razoável. TypeScript está em modo strict; há validação Zod e cache por query. A estrutura por feature pode escalar se os domínios futuros mantiverem regras, consultas, funções servidor e testes juntos.
+
+Ainda faltam padrões de persistência/validação para entidades empresariais, chaves estrangeiras compostas ou testes para impedir relações entre tenants, trilha de auditoria geral, paginação/busca, autorização por capacidade e tratamento para conflitos. A função atual escolhe somente um vínculo; para multiempresa será necessário contexto selecionável e revalidado no servidor.
+
+A interface mistura conteúdo operacional com texto de implantação; métricas estão deliberadamente vazias e navegação futura desabilitada. Isso é adequado como protótipo/fundação, mas não deve ser apresentado como ERP pronto. README ainda se chama “Pixel-Perfect Screenshot”, então a documentação de entrada não descreve o produto.
+
+### Serviços e integrações externos
+
+- Supabase/Lovable Cloud: PostgreSQL, Auth e configuração de cliente. Estado remoto não verificado.
+- Google OAuth e OAuth Lovable: fluxos de entrada existem; habilitação e callbacks dependem das configurações dos provedores.
+- E-mail de confirmação/recuperação: endpoints existem, entrega e domínio não verificados.
+- Lovable auth SDK, preview storage broker e telemetria de erro Lovable.
+- Google Fonts é carregado remotamente.
+- Build usa ferramentas do ecossistema Lovable e Nitro com Cloudflare como target padrão da configuração.
+- Não há integração implementada com WhatsApp Business, IA de pesquisa, fonte de dados empresarial, pagamentos, emissão fiscal, contabilidade ou Storage de documentos.
+
+### Arquitetura alvo por etapas
+
+Manter TanStack/React e Supabase/Lovable enquanto atenderem aos requisitos; não há necessidade identificada de substituir a stack. Evoluir primeiro a fundação multi-tenant e seus testes; então adicionar clientes/histórico; prospecção com fontes autorizadas; pipeline/orçamentos/vendas e comissão imutável por item; serviços/custos; contas a receber/pagar e indicadores; documentos/agenda; estoque/compras. Cada módulo deve carregar company_id validado no servidor, política RLS, constraints de tenant, auditoria, testes positivos/negativos e documentação. Separar ambientes de desenvolvimento/homologação/produção e validar backup/restauração antes de importar dados reais.
