@@ -4,7 +4,7 @@
 O projeto é consistente como visão de longo prazo; a primeira entrega é a fundação, não todos os módulos. Não existe conflito de prioridade: estoque vem depois de comercial e rentabilidade.
 
 ### Lacunas e decisões humanas
-- E-mail do administrador inicial: necessário antes de conceder acesso à empresa. Nunca promover o primeiro cadastro automaticamente.
+- E-mail do administrador inicial informado e reservado de forma privada; a conta ainda precisa ser criada e confirmada. Nunca promover o primeiro cadastro automaticamente.
 - Segundo usuário: confirmar identidade e autoridade para convite posteriormente.
 - Perfis: usuário decidiu somente acesso; não criar `profiles`.
 - Fontes e arquivos históricos, impostos, regime tributário, preços e custos: necessários nas fases correspondentes, não bloqueiam fundação.
@@ -45,4 +45,4 @@ Cloud oferece snapshots diários de banco, retenção aproximada de 14 dias, sem
 Cloud: consumo de banco, computação e armazenamento conforme plano e volume; não presumir gratuidade ilimitada. IA comercial: consumo por modelo, autorização e orçamento na fase 3. Pesquisa de empresas: fontes legítimas e eventualmente APIs pagas; nenhuma fonte contratada agora. WhatsApp por links públicos, sem API paga inicialmente. Domínio próprio opcional. E-mails sujeitos a limites de envio; valores exatos dependem do plano vigente, não estimados sem consulta.
 
 ## Execução autônoma
-Concluir por ordem: 1 fundação; 2 clientes e histórico; 3 pesquisa/IA; 4 vendas/comissões; 5 serviços/custos; 6 financeiro/indicadores; 7 documentos/agenda; 8 estoque/fornecedores; 9 validação geral. Cada fase tem documentação, testes de regras, teste de fluxo real e correção antes da próxima. Bloqueios externos são registrados; executar trabalho independente sem inventar dados ou resultados. Neste turno a falta de identidade administrativa impede validar acesso à empresa e iniciar importação.
+Concluir por ordem: 1 fundação; 2 clientes e histórico; 3 pesquisa/IA; 4 vendas/comissões; 5 serviços/custos; 6 financeiro/indicadores; 7 documentos/agenda; 8 estoque/fornecedores; 9 validação geral. Cada fase tem documentação, testes de regras, teste de fluxo real e correção antes da próxima. Bloqueios externos são registrados; executar trabalho independente sem inventar dados ou resultados. O fluxo empresarial e o isolamento foram exercitados com uma conta e empresa temporárias, não com a conta do administrador real. A confirmação administrativa, os provedores/e-mails e a recuperação de dados continuam pendentes antes da conclusão da fase 1.
