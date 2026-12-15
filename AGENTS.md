@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep public implementation status at `/` and company operations under the client-only authenticated layout; public status must never query private business data.
+- Use authenticated server functions and tenant-scoped RLS for company data; role rows are separate and never writable by ordinary users to prevent privilege escalation.
+- Bootstrap only the explicitly authorized administrator after the auth service verifies their email; never promote the first signup or trust editable metadata.
+- Store configurable commission percentages per company and preserve applied rates on future sale items so later settings changes cannot rewrite historical earnings.
+- Track phase gates in PROJECT_STATUS.md, ARCHITECTURE.md and roadmap.md; do not start real-data imports before tenant isolation is verified.

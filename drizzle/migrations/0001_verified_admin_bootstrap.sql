@@ -1,0 +1,8 @@
+CREATE TABLE public.admin_bootstrap (company_id uuid PRIMARY KEY REFERENCES public.companies(id) ON DELETE CASCADE, email text NOT NULL UNIQUE, claimed_by uuid, claimed_at timestamptz);
+GRANT ALL ON public.admin_bootstrap TO service_role;
+ALTER TABLE public.admin_bootstrap ENABLE ROW LEVEL SECURITY;
+CREATE INDEX admin_bootstrap_claimed_idx ON public.admin_bootstrap(claimed_by);
+INSERT INTO public.admin_bootstrap(company_id,email) VALUES('aa000000-0000-4000-8000-000000000001','extintoreskhalil@gmail.com');
+CREATE FUNCTION public.bootstrap_verified_admin() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ DECLARE target_company uuid; BEGIN IF NEW.email_confirmed_at IS NULL THEN RETURN NEW; END IF; SELECT company_id INTO target_company FROM public.admin_bootstrap WHERE lower(email) = lower(NEW.email) AND claimed_by IS NULL FOR UPDATE; IF target_company IS NOT NULL THEN INSERT INTO public.user_roles(user_id,company_id,role) VALUES(NEW.id,target_company,'admin') ON CONFLICT(user_id,company_id) DO NOTHING; UPDATE public.admin_bootstrap SET claimed_by = NEW.id,claimed_at = now() WHERE company_id = target_company; END IF; RETURN NEW; END; $$;
+REVOKE ALL ON FUNCTION public.bootstrap_verified_admin() FROM public,anon,authenticated;
+CREATE TRIGGER araguaia_verified_admin AFTER INSERT OR UPDATE OF email_confirmed_at ON auth.users FOR EACH ROW EXECUTE FUNCTION public.bootstrap_verified_admin();
