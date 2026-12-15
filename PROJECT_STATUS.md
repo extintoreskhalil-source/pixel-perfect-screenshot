@@ -35,3 +35,45 @@
 
 ## Próximas tarefas
 Concluir confirmação administrativa e teste de recuperação/provedores; preparar e verificar recuperação de dados antes de uso real. A fase 1 não é declarada integralmente concluída. A fase 2 aguarda esses gates; não importar dados reais antes da validação.
+
+## Auditoria do repositório — 14/12/2026
+
+Esta auditoria leu a branch main no commit 035e7e560f5e27276e1d3152de155fdace9d79a2 e a árvore completa (130 caminhos). Este registro prevalece sobre alegações históricas abaixo que não foram revalidadas nesta inspeção. O código tem uma fundação técnica funcional; não é ainda um ERP/CRM operacional.
+
+### Situação verificada no código
+
+- Aplicação em React 19 e TypeScript, TanStack Start/Router, TanStack Query, Tailwind CSS 4, Radix UI e configuração de build da Lovable.
+- Rotas reais: visão geral pública (/), acesso (/auth), redefinição de senha (/reset-password), painel autenticado (/painel), configurações (/configuracoes), Central de Qualidade (/qualidade) e plano (/projeto).
+- Implementados: autenticação por e-mail/senha, cadastro, recuperação/redefinição de senha, entrada OAuth com Google e Lovable; empresa inicial; vínculo e papel admin/member; consulta e atualização de percentuais de comissão; auditoria de alterações.
+- O painel não consulta métricas comerciais: os indicadores aparecem como “—” e o gráfico/agenda são estados vazios ou conteúdo de implantação. Clientes, prospecção, pipeline, orçamentos, vendas, comissões por venda, serviços, financeiro, documentos, metas, relatórios, tarefas, estoque e fornecedores não têm rotas nem tabelas. Os itens correspondentes da navegação estão desabilitados.
+- A pasta drizzle/migrations contém duas migrations SQL. O schema Drizzle TypeScript está intencionalmente vazio. A configuração Supabase do repositório e os clientes de auth/banco existem; não foi possível confirmar pelo GitHub se o projeto remoto está ativo, se as migrations foram aplicadas, quais provedores estão habilitados ou como e-mails/backups estão operando.
+- Há três arquivos de teste com oito casos automatizados: regras de comissão (5), autorização da função com mocks (2) e correspondência da rota inicial (1). Esta auditoria não executou testes nem build. Os testes registrados anteriormente em navegador e RLS não estão reproduzidos como testes de integração no repositório.
+
+### Segurança e impedimentos
+
+- **Privacidade, prioridade alta antes de uso público:** uma migration versionada contém o e-mail autorizado para o primeiro administrador. O repositório é público, então esse identificador pessoal está exposto no histórico. Não reproduzir o valor em documentação. Remover o valor da versão atual não apaga o histórico Git; avaliar a correção com cuidado para preservar a sincronização com Lovable.
+- A migration cria RLS e concessões explícitas para companies, user_roles, company_settings, audit_logs e admin_bootstrap. A leitura de vínculos é limitada ao próprio usuário; alterações de configuração passam por verificação de admin na função e na política RLS; papéis não são graváveis por authenticated. Isso é revisão estática do SQL, não prova do estado atual do banco. Antes de dados reais, validar banco remoto, acesso anônimo, isolamento entre duas empresas, autoelevação e execução do bootstrap.
+- O arquivo .env está versionado e o .gitignore não o ignora. A versão inspecionada contém URL, identificador de projeto e chaves publicáveis Supabase, sem service-role key, LOVABLE_API_KEY ou segredo de cron. Chave publicável é destinada ao cliente, mas manter .env versionado aumenta o risco de futuros segredos serem publicados; adotar configuração de exemplo sem valores sensíveis e manter segredos somente no ambiente Lovable.
+- O client.server.ts oferece acesso com service-role e bypass de RLS. Não foi encontrado uso desse cliente nos fluxos funcionais inspecionados; qualquer uso futuro requer revisão de cada endpoint, validação de identidade e checagem de empresa no servidor.
+- A página Central de Qualidade combina informações de sessão com checks codificados na interface; não é um verificador automatizado das políticas do banco nem de backups.
+- Documentos históricos descrevem validações manuais e build aprovados. Elas permanecem como registro histórico, mas não foram reexecutadas e não substituem uma suíte de segurança de integração.
+
+### Complexidade e próximos gates
+
+Complexidade geral: **muito alta (programa de produto em múltiplas fases)**. A fundação é pequena; o ERP completo exige modelagem, fluxos, autorização, integrações e testes em vários domínios. Estimativa de calendário depende de escopo detalhado, equipe, dados e provedores escolhidos.
+
+1. **Gate 0 — privacidade e infraestrutura:** corrigir a exposição do identificador do administrador com estratégia compatível com Lovable; confirmar projeto/ambientes Supabase, migrations aplicadas, provedores de auth, armazenamento, backups e restauração; criar testes automatizados de RLS. Não importar dados reais até passar.
+2. **Fase 1 — fechar fundação:** exercitar conta administrativa confirmada, cadastro/login/recuperação e papéis; automatizar testes anônimo, usuário sem vínculo, membro/admin e acesso cruzado; reconciliar os resultados reais com a Central de Qualidade e esta documentação.
+3. **Fase 2 — clientes e histórico:** schema por empresa, busca, cadastro, contatos, timeline e importação revisável com origem dos dados.
+4. **Fase 3 — prospecção e IA:** origens legítimas, consentimento/base legal, limites, custo, revisão humana e registro de pesquisas antes de automação externa.
+5. **Fase 4 — comercial:** oportunidades, atividades, orçamentos, conversão, vendas e comissão por item com taxa registrada no fechamento e estorno rastreável.
+6. **Fase 5 — serviços e rentabilidade:** ordens de serviço, equipes/terceiros, materiais, custos e margem estimada/efetiva claramente separadas.
+7. **Fase 6 — financeiro e gestão:** faturamento, parcelas, recebimentos, despesas, conciliação, metas e relatórios; nunca tratar venda como recebimento ou faturamento.
+8. **Fase 7 — documentos e agenda:** documentos técnicos privados, validade, renovação, tarefas e notificações com auditoria de acesso.
+9. **Fase 8 — fornecedores e estoque:** catálogo, compras e movimentações auditáveis.
+10. **Fase 9 — expansão e produção:** suporte multiempresa, autorização ponta a ponta, backups restaurados em ambiente isolado, observabilidade, carga, acessibilidade e checklist operacional antes de qualquer publicação.
+
+### Evidência desta auditoria
+
+- Snapshot: branch main, commit 035e7e560f5e27276e1d3152de155fdace9d79a2; árvore com 130 caminhos.
+- Não houve alteração de funcionalidades, migrations, dados ou ambiente de produção nesta auditoria.
