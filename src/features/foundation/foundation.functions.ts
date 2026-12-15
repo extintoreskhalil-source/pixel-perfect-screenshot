@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { commissionSettingsSchema } from './rules';
+import { requireCompanyAdmin } from './authorization';
 
 export const getFoundation = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
@@ -23,8 +24,10 @@ export const updateCommissionSettings = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => commissionSettingsSchema.parse(input))
   .handler(async ({ context, data }) => {
     const { data: role, error } = await context.supabase.from('user_roles').select('role').eq('user_id', context.userId).eq('company_id', data.companyId).maybeSingle();
-    if (error || role?.role !== 'admin') throw new Error('Somente administradores podem alterar as comissões.');
+    if (error) throw new Error('Somente administradores podem alterar as comissões.');
+    requireCompanyAdmin(role?.role);
     const result = await context.supabase.from('company_settings').update({ service_commission: data.serviceCommission, product_commission: data.productCommission }).eq('company_id', data.companyId).select('service_commission, product_commission').single();
     if (result.error) throw new Error('Não foi possível salvar as comissões.');
     return result.data;
   });
+

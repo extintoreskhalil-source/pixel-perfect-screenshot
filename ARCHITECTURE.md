@@ -75,6 +75,28 @@ O repositório tem supabase/config.toml e URL/identificador/chaves publicáveis 
 - A proteção do aplicativo é baseada em teste local de regra e revisão de SQL. Os oito testes presentes não conectam ao Supabase, não exercitam RLS e não cobrem concorrência, sessão expirada, revogação ou referência cruzada de entidades.
 - Não foi possível ler o estado real do projeto Supabase, configuração de provedores, secrets do ambiente, aplicação das migrations, políticas efetivas, Storage, backups ou logs a partir do acesso ao GitHub. A Central de Qualidade não comprova esses controles: vários estados exibidos são constantes ou descrições de implantação.
 
+## Hardening e testes da fundação — 15/12/2026
+
+### Arquivos de ambiente e histórico
+
+`.env` foi removido do índice Git sem remover o arquivo do checkout local. `.gitignore` ignora `.env`/`.env.*` e permite o template vazio `.env.example`. O template lista SUPABASE_URL, SUPABASE_PROJECT_ID e SUPABASE_PUBLISHABLE_KEY para cliente/SSR e nomes server-only opcionais para service role, migração, gateway Lovable e cron. Valores reais devem permanecer em Lovable Secrets ou variáveis protegidas do ambiente.
+
+O histórico inspecionado contém 6 commits/127 blobs únicos. `.env` existiu no histórico; a inspeção do arquivo encontrou apenas configuração publicável Supabase, sem valor service-role, chave privada ou segredo de cron. Uma busca por formatos conhecidos de segredos não encontrou correspondência confirmada. Esta busca é uma análise por padrões e não garantia matemática de ausência de credenciais. O histórico foi preservado.
+
+A migration inicial de bootstrap contém um e-mail pessoal em texto. A linha é necessária ao fluxo de bootstrap atual, então não foi retirada sem mecanismo substituto: isso poderia impedir a primeira concessão administrativa e editar migration Lovable-managed não atualizaria bancos já migrados. A correção exige provisionar a conta por configuração protegida/ação administrativa fora do repositório e coordenar eventual limpeza de histórico separadamente. Não foi feita alteração de banco ou reescrita de Git.
+
+### Testes reproduzíveis adicionados
+
+`tests/foundation-security.test.mjs` usa o runner nativo do Node e exercita validação de Bearer token/subject, guard de papel admin e cálculo de comissão; também verifica os contratos estáticos das rotas de auth, middleware, server functions, policies versionadas, trigger de auditoria e ignore de env. `package.json` executa estes testes depois do Vitest. Para a suíte de segurança isolada: `node --experimental-strip-types --test tests/foundation-security.test.mjs`.
+
+Resultado nesta revisão: 10 aprovados, 0 falhas. O teste de RLS lê o SQL versionado; não instancia PostgreSQL. Portanto não demonstra que as migrations foram aplicadas nem que policies efetivas do Supabase remoto impedem acesso cruzado. A suíte Vitest, build e typecheck não foram executados nesta máquina porque a instalação via pnpm não concluiu: o pnpm tentou criar symlink do projeto no Windows e recebeu EPERM. Não houve consulta ao Supabase remoto.
+
+### Guardas e fluxo de autenticação
+
+O middleware continua verificando claims do token antes de criar contexto autenticado; o parsing do header e a validação do subject agora são funções puras testáveis. A atualização de comissão usa guard fail-closed para papel admin e mantém validação Zod, consulta por user_id/company_id, filtro de update por company_id, policy RLS e trigger de auditoria. Isso não altera a superfície de dados nem dá escrita de papéis ao cliente.
+
+Antes de cliente real: confirmar estado remoto do esquema, exercitar duas empresas e papéis distintos em preview, testar sessão revogada/expirada, confirmar e-mail/OAuth/recuperação e restaurar backup em ambiente isolado. O módulo de clientes pode ser planejado, mas não deve receber dados reais até esses gates passarem e esta etapa ser validada.
+
 ### Qualidade e escala
 
 A separação inicial entre shell, feature, regras puras e server functions é uma base razoável. TypeScript está em modo strict; há validação Zod e cache por query. A estrutura por feature pode escalar se os domínios futuros mantiverem regras, consultas, funções servidor e testes juntos.
@@ -96,3 +118,4 @@ A interface mistura conteúdo operacional com texto de implantação; métricas 
 ### Arquitetura alvo por etapas
 
 Manter TanStack/React e Supabase/Lovable enquanto atenderem aos requisitos; não há necessidade identificada de substituir a stack. Evoluir primeiro a fundação multi-tenant e seus testes; então adicionar clientes/histórico; prospecção com fontes autorizadas; pipeline/orçamentos/vendas e comissão imutável por item; serviços/custos; contas a receber/pagar e indicadores; documentos/agenda; estoque/compras. Cada módulo deve carregar company_id validado no servidor, política RLS, constraints de tenant, auditoria, testes positivos/negativos e documentação. Separar ambientes de desenvolvimento/homologação/produção e validar backup/restauração antes de importar dados reais.
+

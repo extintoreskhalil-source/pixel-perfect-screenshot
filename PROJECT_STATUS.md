@@ -77,3 +77,34 @@ Complexidade geral: **muito alta (programa de produto em múltiplas fases)**. A 
 
 - Snapshot: branch main, commit 035e7e560f5e27276e1d3152de155fdace9d79a2; árvore com 130 caminhos.
 - Não houve alteração de funcionalidades, migrations, dados ou ambiente de produção nesta auditoria.
+
+## Hardening e validação da fundação — 15/12/2026
+
+### Alterações preparadas nesta etapa
+
+- `.gitignore` agora ignora `.env` e `.env.*`, preservando `.env.example`.
+- `.env.example` documenta as variáveis publicáveis do Supabase e nomes de variáveis exclusivamente server-side, todos sem valores.
+- `.env` foi removido do versionamento nesta entrega, sem apagar o arquivo nem suas configurações locais.
+- Extraídas funções puras de validação de token/claims e papel administrador. O middleware e a atualização de comissão passaram a reutilizar essas funções, sem alterar o contrato funcional.
+- Adicionado `tests/foundation-security.test.mjs` com dez testes executáveis pelo Node, e integração ao script `test` após a suíte Vitest.
+- Nenhuma migration foi modificada. Nenhuma reescrita do histórico foi realizada.
+
+### Verificações executadas
+
+- Varredura local do histórico: 6 commits e 127 blobs únicos. `.env` aparece no histórico. A varredura por formatos conhecidos de tokens/chaves não encontrou segredo confirmado. Encontrou referência a e-mail em `drizzle/migrations/0001_verified_admin_bootstrap.sql`; o valor não é repetido aqui.
+- `.env` continua presente no checkout local; `git check-ignore` confirma que será ignorado e `git ls-files` não o lista mais no índice.
+- Testes Node: 10 aprovados, 0 falhas. Incluem validação de Bearer/subject, guard de administrador, regras de comissão, contratos das server functions, contratos estáticos das policies RLS, trigger de auditoria, fluxos de autenticação e regra de ignorar env.
+- `git diff --check` executado. O arquivo de testes roda com Node 24 e `--experimental-strip-types`.
+- A suíte Vitest original, build e verificação de tipos não foram executadas: o pnpm do ambiente falhou ao registrar o checkout via symlink no Windows; a tentativa de instalação local não concluiu. Os dez testes Node não substituem essas verificações.
+- Não foi possível consultar o projeto Supabase remoto. Nenhuma migration foi aplicada e nenhum dado de produção foi lido ou alterado.
+
+### Pendências de segurança antes de dados reais
+
+- O identificador de e-mail do administrador permanece na migration e em commits públicos. Remover a linha atual não retira o dado do histórico Git nem corrige uma linha já aplicada ao banco. A migration também é administrada pelo Lovable, conforme `AGENTS.md`. Definir provisionamento seguro fora do código e decidir separadamente se uma reescrita coordenada do histórico é necessária; não foi feita reescrita.
+- Rodar testes de isolamento e autorização contra banco Supabase de desenvolvimento/preview, incluindo anônimo, sem vínculo, membro/admin, duas empresas e concorrência do bootstrap. Os testes atuais verificam comportamento de funções puras e contratos versionados, não o RLS efetivo remoto.
+- Validar provedor OAuth, confirmação e recuperação por e-mail, execução das migrations, backup e restauração no ambiente de desenvolvimento/preview.
+
+**Decisão de prontidão:** a fundação está melhor protegida no repositório e tem testes locais reproduzíveis, mas ainda **não está liberada para importar clientes reais**. A implementação do módulo de clientes aguarda a validação humana desta etapa e a comprovação de RLS no Supabase de desenvolvimento/preview.
+
+Para continuar no Lovable, seguir [LOVABLE_HANDOFF.md](LOVABLE_HANDOFF.md) e manter os gates acima antes de qualquer módulo ou carga real.
+

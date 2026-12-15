@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
+    "test": "vitest run && node --experimental-strip-types --test tests/foundation-security.test.mjs",
+    "test:security": "node --experimental-strip-types --test tests/foundation-security.test.mjs",
     "test:watch": "vitest"
   },
   "overrides": {
@@ -101,3 +102,4 @@
     "vitest": "^4.1.12"
   }
 }
+
